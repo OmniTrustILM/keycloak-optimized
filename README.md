@@ -4,9 +4,9 @@
 
 This repository builds an optimized Keycloak container image for ILM, based on the official Keycloak image.
 
-This image targets Keycloak `26.8.1` using the official
-`quay.io/keycloak/keycloak:26.8.1-0` base image. The corresponding ILM image
-version is `26.8.1-0`.
+This image targets Keycloak `26.8.4` using the official
+`quay.io/keycloak/keycloak:26.8.4-1` base image. The corresponding ILM image
+version is `26.8.4-0`.
 
 The image enables Keycloak's experimental `cimd` feature, so MCP clients can identify themselves with
 [Client ID Metadata Documents](https://www.keycloak.org/securing-apps/mcp-authz-server). Every realm then
@@ -23,7 +23,7 @@ client scopes explicitly.
 ## Container image
 
 The image is published as `hub.omnitrustregistry.com/ilm/keycloak-optimized`.
-The ILM Helm chart uses `hub.omnitrustregistry.com/ilm/keycloak-optimized:26.8.1-0`.
+The ILM Helm chart uses `hub.omnitrustregistry.com/ilm/keycloak-optimized:26.8.4-0`.
 
 ## CI and publishing
 
@@ -34,7 +34,7 @@ These workflows build `linux/amd64` and `linux/arm64` images and use the central
 Publishing requires the `CONTAINER_REGISTRY_USERNAME`, `CONTAINER_REGISTRY_PASSWORD`,
 `COSIGN_PRIVATE_KEY`, and `COSIGN_PASSWORD` secrets. PR builds require no registry or signing secrets.
 
-Publish the `26.8.1-0` release tag and verify that the image is available in the ILM registry before rolling out the matching Helm chart.
+Publish the `26.8.4-0` release tag and verify that the image is available in the ILM registry before rolling out the matching Helm chart.
 
 For more information on optimized Keycloak builds, refer to:
 - [Configuring Keycloak](https://www.keycloak.org/server/configuration)
