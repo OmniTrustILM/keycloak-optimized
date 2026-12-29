@@ -23,7 +23,20 @@ client scopes explicitly.
 ## Container image
 
 The image is published as `hub.omnitrustregistry.com/ilm/keycloak-optimized`.
-The ILM Helm chart uses `hub.omnitrustregistry.com/ilm/keycloak-optimized:26.8.4-0`.
+The Helm chart uses `hub.omnitrustregistry.com/ilm/keycloak-optimized:26.8.4-0`.
+
+## Helm chart
+
+The chart [`keycloak-internal`](deploy/charts/keycloak-internal/README.md) installs this image with the ILM realm. It is published as
+`oci://hub.omnitrustregistry.com/ilm-helm/keycloak-internal`, and the ILM umbrella chart in
+[helm-charts](https://github.com/OmniTrustILM/helm-charts) includes it.
+
+The render tests need Helm and Python:
+
+```bash
+python3 -m pip install -r deploy/tests/requirements.txt
+python3 -m unittest discover -s deploy/tests -p 'test_*.py' -v
+```
 
 ## CI and publishing
 
@@ -34,7 +47,26 @@ These workflows build `linux/amd64` and `linux/arm64` images and use the central
 Publishing requires the `CONTAINER_REGISTRY_USERNAME`, `CONTAINER_REGISTRY_PASSWORD`,
 `COSIGN_PRIVATE_KEY`, and `COSIGN_PASSWORD` secrets. PR builds require no registry or signing secrets.
 
-Publish the `26.8.4-0` release tag and verify that the image is available in the ILM registry before rolling out the matching Helm chart.
+Pull requests that change the chart also use the shared [chart test workflow](https://github.com/OmniTrustILM/.github/blob/main/.github/workflows/charts-test.yml),
+which lints the chart and installs it on kind with the image built from the pull request. The shared
+[chart publishing workflow](https://github.com/OmniTrustILM/.github/blob/main/.github/workflows/charts-publish.yml) publishes and signs a changed chart:
+a push to `main` publishes only a version that ends in `-develop`, a tag only a version without that suffix.
+
+## Release
+
+Image versions have the form `X.Y.Z-N`: the Keycloak version and a build number that starts at 0.
+
+1. Create a branch whose name starts with `release`, such as `release/26.8.4-1`. The chart test accepts a release version only from such a branch.
+2. In `deploy/charts/keycloak-internal`, set `version` and `appVersion` in `Chart.yaml`, `image.tag` in `values.yaml`, and the `image.tag` row and
+   the Keycloak image and chart versions in the upgrade section of `README.md` to the new version. The `ilm` chart version there stays.
+   Update the versions in this file.
+3. Merge the pull request, then tag the merge commit with the version. The tag publishes the image and the chart.
+4. Check that both workflow runs passed before you roll out the chart.
+
+To release only the chart, set just its `version` to `X.Y.Z-N-M`, such as `26.8.4-0-1`, and use that version as the tag. The tag also
+publishes the image of the tagged commit as `X.Y.Z-N-M` and moves the image tag `latest` to it.
+
+After a release, the next change of the chart sets its `version` to a development version, such as `26.8.4-0-1-develop`.
 
 For more information on optimized Keycloak builds, refer to:
 - [Configuring Keycloak](https://www.keycloak.org/server/configuration)
