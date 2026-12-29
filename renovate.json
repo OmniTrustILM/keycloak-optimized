@@ -1,0 +1,31 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "helm-values": {
+    "enabled": false
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Images of the chart, whose name is in a separate field",
+      "managerFilePatterns": ["/^deploy/charts/[^/]+/values\\.yaml$/"],
+      "matchStrings": ["registry: hub\\.omnitrustregistry\\.com\\s+repository: ilm\\s+name: (?<depName>\\S+)\\s+tag: \"?(?<currentValue>[^\\s\"]+)"],
+      "packageNameTemplate": "hub.omnitrustregistry.com/ilm/{{{depName}}}",
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Renovate changes only the image tag",
+      "matchManagers": ["custom.regex"],
+      "prBodyNotes": ["Before merging, update `version` in the chart's `Chart.yaml` if it is a release version, and the image tag in the chart's `README.md`."]
+    },
+    {
+      "description": "The release of this repository sets the image it builds",
+      "matchPackageNames": ["hub.omnitrustregistry.com/ilm/keycloak-optimized"],
+      "enabled": false
+    }
+  ]
+}
