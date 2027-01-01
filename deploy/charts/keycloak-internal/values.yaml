@@ -37,6 +37,9 @@ global:
   trusted:
     certificates: ""
   hostName: ""
+  feAdministrator:
+    # address after sign-out, for a UI that is served from another address; empty uses ilm.redirectUri.postLogout
+    postLogoutUrl: ""
   keycloak:
     clientSecret: ""
   # MCP server, usually set through the ILM chart

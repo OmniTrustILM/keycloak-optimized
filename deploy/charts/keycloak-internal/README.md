@@ -124,6 +124,7 @@ Global values are used to define common parameters for the chart and all its sub
 | global.database.pgBouncer.port            | `5432`                 | Port on which is the pgBouncer listening                           |
 | global.trusted.certificates               | `""`                   | List of additional CA certificates that should be trusted          |
 | global.hostName                           | `""`                   | Global hostname of the running instance                            |
+| global.feAdministrator.postLogoutUrl      | `""`                   | Allowed address after sign-out, for a UI served from another address; empty uses `ilm.redirectUri.postLogout`. See [Address after sign-out](#address-after-sign-out) |
 | global.keycloak.clientSecret              | `""`                   | Keycloak OIDC client secret to be used for ILM              |
 | global.mcp.enabled                        | `false`                | Adds the MCP server's objects to the realm in `managed` mode, see [MCP server objects](#mcp-server-objects) |
 | global.mcp.identity.mode                  | `managed`              | `managed` adds MCP's objects to the realm; `external` adds nothing |
@@ -245,6 +246,12 @@ The following values may be configured:
 | ilm.clientSecret           | `""`                     | Keycloak OIDC client secret to be used for ILM                                        |
 | ilm.redirectUri.login      | `"/login/"`              | Allowed redirect URI for login. **Change only if you know what you are doing!**       |
 | ilm.redirectUri.postLogout | `"/administrator/"`      | Allowed redirect URI for post logout. **Change only if you know what you are doing!** |
+
+##### Address after sign-out
+
+`global.feAdministrator.postLogoutUrl` is the address that Keycloak lets users return to after sign-out, for example `https://ilm-ui.example.com/`. When it is empty, `ilm.redirectUri.postLogout` applies. Core sends the **Post Logout Url** of its OAuth2 provider at sign-out, so that one must be the same address; Keycloak refuses any other.
+
+Keycloak imports the realm only when it does not exist yet, so a change of either value does not reach an existing realm. There, open the client `ilm` of the realm `ILM` in the Keycloak administration console and change **Valid post logout redirect URIs** by hand. With `realmImport.existingSecret`, the supplied realm must carry the address itself.
 
 #### Probes parameters
 

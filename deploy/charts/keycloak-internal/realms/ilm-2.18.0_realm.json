@@ -725,7 +725,7 @@
         "oidc.ciba.grant.enabled": "false",
         "client.secret.creation.time": "1678523342",
         "backchannel.logout.session.required": "true",
-        "post.logout.redirect.uris": {{ .Values.ilm.redirectUri.postLogout | quote }},
+        "post.logout.redirect.uris": {{ (.Values.global.feAdministrator).postLogoutUrl | default .Values.ilm.redirectUri.postLogout | quote }},
         "oauth2.device.authorization.grant.enabled": "false",
         "display.on.consent.screen": "false",
         "use.jwks.url": "false",

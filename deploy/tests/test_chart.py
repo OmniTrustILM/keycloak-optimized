@@ -1,4 +1,5 @@
 """Render contracts of the chart; no cluster access is required."""
+import json
 import unittest
 
 from helm_render import assert_no_credential_sentinels, object_by_name, render, synthetic_values
@@ -63,6 +64,23 @@ class ExternalSecrets(unittest.TestCase):
         values['global']['keycloak']['clientSecretRef'] = {'name': 'external-oauth', 'key': 'client-secret'}
         with self.assertRaisesRegex(AssertionError, 'realmImport.existingSecret'):
             render(values)
+
+
+class PostLogoutAddress(unittest.TestCase):
+    def test_realm_allows_the_address_after_sign_out(self):
+        address = 'https://ui.example.com/'
+        for ui, local, expected in [(None, None, '/administrator/'),
+                                    ({'postLogoutUrl': ''}, '/local/', '/local/'),
+                                    ({'postLogoutUrl': address}, '/local/', address)]:
+            with self.subTest(ui=ui, local=local):
+                values = synthetic_values()
+                if ui is not None:
+                    values['global']['feAdministrator'] = ui
+                if local:
+                    values['ilm'] = {'redirectUri': {'postLogout': local}}
+                realm = json.loads(object_by_name(render(values), 'ConfigMap', CONFIG_MAP)['data']['ilm_realm.json'])
+                client = next(client for client in realm['clients'] if client['clientId'] == 'ilm')
+                self.assertEqual(client['attributes']['post.logout.redirect.uris'], expected)
 
 
 class TestPod(unittest.TestCase):
