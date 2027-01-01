@@ -5,6 +5,7 @@
 {{- $additionalVolumeMounts := (include "keycloak-internal.customization.volumeMounts" $) }}
 {{- $additionalEnv := (include "keycloak-internal.customization.env" $) }}
 {{- $additionalEnvFrom := (include "keycloak-internal.customization.envFrom" $) }}
+{{- $trustedCertificatesSecret := include "keycloak-internal.trustedCertificates.secretName" . }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -249,7 +250,7 @@ spec:
               name: ephemeral
             - mountPath: /tmp
               name: ephemeral
-            {{- if or .Values.global.trusted.certificates .Values.trusted.certificates }}
+            {{- if $trustedCertificatesSecret }}
             - name: trusted-certificates-volume
               mountPath: /opt/keycloak/conf/truststores/trusted_cas.pem
               subPath: ca.crt
@@ -282,16 +283,11 @@ spec:
         {{- end }}
         - name: ephemeral
           {{- include "keycloak-internal.ephemeralVolume" . | indent 10 }}
-        {{- if .Values.global.trusted.certificates }}
+        {{- if $trustedCertificatesSecret }}
         - name: trusted-certificates-volume
           secret:
             defaultMode: 420
-            secretName: trusted-certificates
-        {{- else if .Values.trusted.certificates }}
-        - name: trusted-certificates-volume
-          secret:
-            defaultMode: 420
-            secretName: trusted-certificates-{{ .Chart.Name | lower }}
+            secretName: {{ $trustedCertificatesSecret }}
         {{- end }}
         {{- if $additionalVolumes }}
           {{- $additionalVolumes | nindent 8 }}

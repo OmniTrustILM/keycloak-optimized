@@ -123,6 +123,7 @@ Global values are used to define common parameters for the chart and all its sub
 | global.database.pgBouncer.host            | `"pg-bouncer-service"` | Host where is the pgBouncer located                                |
 | global.database.pgBouncer.port            | `5432`                 | Port on which is the pgBouncer listening                           |
 | global.trusted.certificates               | `""`                   | List of additional CA certificates that should be trusted          |
+| global.trusted.platformSecret             | not set                | With `true`, the chart reads the Secret `trusted-certificates` of the `ilm` chart when `global.trusted.certificates` and `trusted.certificates` are empty. The `ilm` chart sets this value. A change of certificates that are set only under `core` does not restart Keycloak |
 | global.hostName                           | `""`                   | Global hostname of the running instance                            |
 | global.feAdministrator.postLogoutUrl      | `""`                   | Allowed address after sign-out, for a UI served from another address; empty uses `ilm.redirectUri.postLogout`. See [Address after sign-out](#address-after-sign-out) |
 | global.keycloak.clientSecret              | `""`                   | Keycloak OIDC client secret to be used for ILM              |
