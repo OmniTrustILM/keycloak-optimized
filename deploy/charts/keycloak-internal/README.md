@@ -2,10 +2,10 @@
 
 > This repository is part of the commercial open-source project ILM. You can find more information about the project at [ILM](https://github.com/OmniTrustILM/ilm) repository, including the contribution guide.
 
-This repository contains [Helm](https://helm.sh/) charts as part of the ILM platform.
+This is the [Helm](https://helm.sh/) chart of the bundled Keycloak. The umbrella chart [`ilm`](https://github.com/OmniTrustILM/helm-charts/tree/main/charts/ilm) installs it as the dependency `keycloakInternal`: there, set the values of this chart under the key `keycloakInternal` and the `global` values at the top level. The sections below install the chart alone.
 
 ## Prerequisites
-- Kubernetes 1.19+
+- A Kubernetes version that the Kubernetes project still maintains
 - Helm 3.8.0+
 - PostgreSQL 14–18 (see [supported databases](https://www.keycloak.org/server/db#_supported_databases))
 
@@ -23,20 +23,24 @@ kubectl create namespace ilm
 **Create `values.yaml`**
 
 > **Note**
-> You can also use `--set` options for the helm to apply configuration for the chart.
+> You can also use `--set` options to apply configuration for the chart.
 
 Copy the default `values.yaml` from the Helm chart and modify the values accordingly:
 ```bash
-helm show values oci://hub.omnitrustregistry.com/ilm-helm/keycloak-internal > values.yaml
+helm show values oci://hub.omnitrustregistry.com/ilm-helm/keycloak-internal --version <version> > values.yaml
 ```
-Now edit the `values.yaml` according to your desired stated, see [Configurable parameters](#configurable-parameters) for more information.
+Now edit the `values.yaml` according to your desired state. See [Configurable parameters](#configurable-parameters) for more information.
 
 **Install**
 
 For the basic installation, run:
 ```bash
-helm install --namespace ilm -f values.yaml ilm-keycloak-internal oci://hub.omnitrustregistry.com/ilm-helm/keycloak-internal
+helm install --namespace ilm -f values.yaml ilm-keycloak-internal oci://hub.omnitrustregistry.com/ilm-helm/keycloak-internal --version <version>
 ```
+
+Replace `<version>` with a released version of the chart and always name it. Every version of this chart has a suffix, such as `26.8.4-0`, which Helm reads as a pre-release, so without `--version` Helm can install a development version.
+
+When you install the chart alone, also set `global.database.pgBouncer.enabled` to `false`, unless you run PgBouncer yourself. Otherwise the chart connects to `pg-bouncer-service` and does not use the host and port in `database`. Set `global.hostName` too: the public address of Keycloak comes only from it, not from `ilm.hostName`.
 
 **Save your configuration**
 
@@ -87,6 +91,8 @@ kubectl rollout status deployment/keycloak-internal-deployment --namespace "$key
 
 This chart no longer has the values `autoscaling.minReplicas`, `autoscaling.maxReplicas` and `autoscaling.targetCPUUtilizationPercentage`. Nothing read them; remove them from your `values.yaml`.
 
+`nodeSelector`, `tolerations` and `affinity` now apply to the pod. If your `values.yaml` already has one of them, it takes effect with the upgrade.
+
 ### Uninstall
 
 You can use the `helm uninstall` command to uninstall the application:
@@ -97,7 +103,7 @@ helm uninstall --namespace ilm ilm-keycloak-internal
 ## Configurable parameters
 
 You can find current values in the [values.yaml](values.yaml).
-You can also Specify each parameter using the `--set` or `--set-file` argument to `helm install`.
+You can also specify each parameter using the `--set` or `--set-file` argument to `helm install`.
 
 ### Global parameters
 
@@ -105,7 +111,7 @@ Global values are used to define common parameters for the chart and all its sub
 
 | Parameter                                 | Default value          | Description                                                        |
 |-------------------------------------------|------------------------|--------------------------------------------------------------------|
-| global.replicaCount                       | `1`                    | Number of replicas for the application                             |
+| global.replicaCount                       | `1`                    | Number of replicas. The default `1` takes precedence over `replicaCount` |
 | global.image.registry                     | `""`                   | Global docker registry name                                        |
 | global.image.repository                   | `""`                   | Global docker image repository name                                |
 | global.image.pullSecrets                  | `[]`                   | Global array of secret names for image pull                        |
@@ -114,14 +120,14 @@ Global values are used to define common parameters for the chart and all its sub
 | global.volumes.ephemeral.storageClassName | `""`                   | Global ephemeral volume storage class name for `storage` type      |
 | global.volumes.ephemeral.custom           | `{}`                   | Global custom definition of the ephemeral volume for `custom` type |
 | global.database.type                      | `""`                   | Type of the database, currently only `postgresql` is supported     |
-| global.database.host                      | `""`                   | Host where is the database located                                 |
-| global.database.port                      | `""`                   | Port on which is the database listening                            |
+| global.database.host                      | `""`                   | Host where the database is located                                 |
+| global.database.port                      | `""`                   | Port on which the database is listening                            |
 | global.database.name                      | `""`                   | Database name                                                      |
 | global.database.username                  | `""`                   | Username to access the database                                    |
 | global.database.password                  | `""`                   | Password to access the database                                    |
 | global.database.pgBouncer.enabled         | `true`                 | Enable pgBouncer for database connection pooling and management    |
-| global.database.pgBouncer.host            | `"pg-bouncer-service"` | Host where is the pgBouncer located                                |
-| global.database.pgBouncer.port            | `5432`                 | Port on which is the pgBouncer listening                           |
+| global.database.pgBouncer.host            | `"pg-bouncer-service"` | Host where the pgBouncer is located                                |
+| global.database.pgBouncer.port            | `5432`                 | Port on which the pgBouncer is listening                           |
 | global.trusted.certificates               | `""`                   | List of additional CA certificates that should be trusted          |
 | global.trusted.platformSecret             | not set                | With `true`, the chart reads the Secret `trusted-certificates` of the `ilm` chart when `global.trusted.certificates` and `trusted.certificates` are empty. The `ilm` chart sets this value. A change of certificates that are set only under `core` does not restart Keycloak |
 | global.hostName                           | `""`                   | Global hostname of the running instance                            |
@@ -170,6 +176,7 @@ The following values may be configured:
 | image.securityContext.capabilities.drop        | `["ALL"]`                              | Drop all Linux capabilities                                                                                            |
 | image.securityContext.seccompProfile.type      | `RuntimeDefault`                       | Seccomp profile type for the container                                                                                 |
 | image.resources                                | `{}`                                   | The resources for the container                                                                                        |
+| curl.image.*                                   | see `values.yaml`                      | Image of the `helm test` Pod. Only `registry`, `repository`, `name`, `tag` and `digest` are read                       |
 | podLabels                                      | `{}`                                   | Labels to be added to the pod                                                                                          |
 | podAnnotations                                 | `{}`                                   | Annotations to be added to the pod                                                                                     |
 | podSecurityContext.seccompProfile.type         | `RuntimeDefault`                       | Seccomp profile type for the pod                                                                                       |
@@ -177,14 +184,21 @@ The following values may be configured:
 | tolerations                                    | `[]`                                   | Tolerations of the pod                                                                                                 |
 | affinity                                       | `{}`                                   | Affinity of the pod                                                                                                    |
 | autoscaling.enabled                            | `false`                                | Leaves `replicas` out of the Deployment, so that an autoscaler of your own controls it. This chart does not render an autoscaler |
+| database.type                                  | `"postgresql"`                         | Type of the database, currently only `postgresql` is supported                                                                   |
+| database.host                                  | `"host.docker.internal"`               | Host where the database is located                                                                                               |
+| database.port                                  | `5432`                                 | Port on which the database is listening                                                                                          |
+| database.name                                  | `"ilmdb"`                              | Database name                                                                                                                    |
+| database.username                              | `"ilmuser"`                            | Username to access the database                                                                                                  |
+| database.password                              | `"your-strong-password"`               | Password to access the database                                                                                                  |
+| replicaCount                                   | `1`                                    | Number of replicas, used only when `global.replicaCount` is empty (`""`)                                                         |
 | volumes.ephemeral.type                         | `memory`                               | Ephemeral volume type to be used                                                                                       |
-| volumes.ephemeral.sizeLimit                    | `"1Mi"`                                | Ephemeral volume size limit                                                                                            |
+| volumes.ephemeral.sizeLimit                    | `"10Mi"`                               | Ephemeral volume size limit                                                                                            |
 | volumes.ephemeral.storageClassName             | `""`                                   | Ephemeral volume storage class name for `storage` type                                                                 |
 | volumes.ephemeral.custom                       | `{}`                                   | Custom definition of the ephemeral volume for `custom` type                                                            |
-| logging.level                                  | `"info"`                               | Allowed values are `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `all`, or `off`                                 |
+| logging.level                                  | `"INFO"`                               | Allowed values are `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `all`, or `off`                                 |
 | service.type                                   | `"ClusterIP"`                          | Type of the service that is exposed                                                                                    |
 | service.port                                   | `8080`                                 | Port number of the exposed service                                                                                     |
-| createDbSchema                                 | true                                   | Deploy simple startupHook to create schema for Keycloak in database                                                    |
+| createDbSchema                                 | `true`                                 | Creates the schema for Keycloak in the database with a simple `postStart` hook                                         |
 | serviceAccount.create                          | `true`                                 | Specifies whether a service account should be created                                                                  |
 | serviceAccount.annotations                     | `{}`                                   | Annotations to add to the service account                                                                              |
 | serviceAccount.name                            | `"keycloak-internal-sa"`               | The name of the service account to use. If not set and create is true, a name is generated using the fullname template |
@@ -214,7 +228,7 @@ The following values may be configured:
 | theme.image.tag                                      | `0.1.5`                     | Docker image tag                                    |
 | theme.image.digest                                   | `""`                        | Docker image digest, will override tag if specified |
 | theme.image.pullPolicy                               | `IfNotPresent`              | Image pull policy                                   |
-| theme.image.pullSecrets                              | `[]`                        | Array of secret names for image pull                |
+| theme.image.pullSecrets                              | `[]`                        | Not read by this chart. Use `image.pullSecrets`     |
 | theme.image.command                                  | `[]`                        | Override the default command for the container      |
 | theme.image.args                                     | `[]`                        | Arguments passed to the entrypoint in the container |
 | theme.image.securityContext.runAsNonRoot             | `true`                      | Run the container as non-root user                  |
@@ -222,7 +236,7 @@ The following values may be configured:
 | theme.image.securityContext.allowPrivilegeEscalation | `false`                     | Do not allow privilege escalation for the container |
 | theme.image.securityContext.capabilities.drop        | `["ALL"]`                   | Drop all Linux capabilities                         |
 | theme.image.securityContext.seccompProfile.type      | `RuntimeDefault`            | Seccomp profile type for the container              |
-| theme.image.resources                                | {}                          | Specify requests and limits for the image if needed |
+| theme.image.resources                                | `{}`                        | Specify requests and limits for the image if needed |
 
 #### Keycloak associated parameters
 
@@ -243,9 +257,9 @@ The following values may be configured:
 | ilm.admin.name             | `"admin"`                | Initial `superadmin` first name                                                       |
 | ilm.admin.surname          | `"ilm"`                  | Initial `superadmin` last name                                                        |
 | ilm.admin.email            | `"admin@ilm.local"`      | Initial `superadmin` email                                                            |
-| ilm.hostName               | `"ilm.local"`            | Hostname to be used as the Root URL for the OIDC configuration                        |
-| ilm.clientSecret           | `""`                     | Keycloak OIDC client secret to be used for ILM                                        |
-| ilm.redirectUri.login      | `"/login/"`              | Allowed redirect URI for login. **Change only if you know what you are doing!**       |
+| ilm.hostName               | `"ilm.local"`            | Hostname of the Root URL in the OIDC configuration, used when `global.hostName` is empty |
+| ilm.clientSecret           | `"secret"`               | Keycloak OIDC client secret to be used for ILM                                        |
+| ilm.redirectUri.login      | `"/api/login/oauth2/code/internal"` | Allowed redirect URI for login. **Change only if you know what you are doing!**       |
 | ilm.redirectUri.postLogout | `"/administrator/"`      | Allowed redirect URI for post logout. **Change only if you know what you are doing!** |
 
 ##### Address after sign-out
@@ -256,7 +270,7 @@ Keycloak imports the realm only when it does not exist yet, so a change of eithe
 
 #### Probes parameters
 
-For mode details about probes, see the [Kubernetes documentation](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/).
+For more details about probes, see the [Kubernetes documentation](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/).
 
 | Parameter                                  | Default value | Description                                                                        |
 |--------------------------------------------|---------------|------------------------------------------------------------------------------------|
@@ -293,7 +307,7 @@ See dependent charts for the description of available parameters.
 | --- | --- | --- |
 | `existingSecret` | `""` | Namespace-local Secret containing `username`, `password`, `database_host`, `database_port`, `database_name`, `database_user`, `database_password` |
 
-A nonempty name takes precedence over inline credentials and suppresses the matching generated credential Secret. Empty keeps the current generated-Secret behavior. The referenced bundle must exist in the release namespace before the workload starts. Secret contents are not read during rendering; update the workload explicitly after changing external credentials.
+A nonempty name takes precedence over inline credentials and suppresses the matching generated credential Secret. Empty keeps the current generated-Secret behavior. The referenced bundle must exist in the release namespace before the workload starts, and its name must differ from `keycloak-internal-secret`, the Secret that the chart generates. Secret contents are not read during rendering; update the workload explicitly after changing external credentials.
 
 The bundle retains both master-administrator and database key schemas.
 
